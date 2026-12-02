@@ -1,0 +1,62 @@
+
+* 6T SRAM Cell - Single Event Upset Simulation
+
+* Supply voltage parameter
+.param VDD=1.0
+
+* Radiation pulse parameters
+* CHANGE HERE TO DO THE EXPERIMENTS. HEY. YOU. IT'S HERE DEAR. THE QINJY THINGY
+
+.param QINJ=100f 
+.param TR=10p
+.param TF=100p
+.param T0=1n
+
+* Voltage sources
+VSUP vdd 0 {VDD}
+VWL wl 0 0
+VBL bl 0 {VDD}
+VBLB blb 0 {VDD}
+
+* First CMOS inverter
+MP1 q qb vdd vdd PMOS W=0.4u L=0.18u
+MN1 q qb 0 0 NMOS W=0.8u L=0.18u
+
+* Second CMOS inverter
+MP2 qb q vdd vdd PMOS W=0.4u L=0.18u
+MN2 qb q 0 0 NMOS W=0.8u L=0.18u
+
+* Access transistors
+MA1 q wl bl 0 NMOS W=0.4u L=0.18u
+MA2 qb wl blb 0 NMOS W=0.4u L=0.18u
+
+* Generic MOSFET models
+.model NMOS NMOS (LEVEL=1 VTO=0.35 KP=200u)
+.model PMOS PMOS (LEVEL=1 VTO=-0.35 KP=100u)
+
+* Storage node capacitances
+CQ q 0 2f
+CQB qb 0 2f
+
+* Radiation-induced current source
+BSTRIKE q strike I={QINJ/(TF-TR)*(exp(-max(time-T0,0)/TF)-exp(-max(time-T0,0)/TR))}
+
+* Current measurement source
+VSENSE strike 0 0
+
+* Initial memory state
+.ic V(q)=1 V(qb)=0
+
+* Transient simulation
+.tran 1p 5n 0 1p UIC
+
+* Simulation control and data export
+.control
+set wr_singlescale
+set wr_vecnames
+run
+wrdata results/data/sram_seu.dat v(q) v(qb) i(VSENSE)
+quit
+.endc
+
+.end
